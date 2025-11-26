@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THE AMIDAKUJI - 運命の順番決め</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700&display=swap');
+
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden; /* 横スクロール防止 */
+        }
+
+        h1 {
+            color: #ff00de;
+            text-shadow: 0 0 10px #ff00de, 0 0 20px #fff;
+            margin-top: 20px;
+            font-size: 2.5rem;
+            letter-spacing: 0.1em;
+            z-index: 10;
+        }
+
+        /* 共通コンテナスタイル */
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(5px);
+            text-align: center;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            max-width: 600px;
+            width: 90%;
+            margin-top: 20px;
+            transition: opacity 0.5s ease;
+            z-index: 10;
+            position: relative;
+        }
+
+        input[type="text"] {
+            padding: 10px;
+            border-radius: 5px;
+            border: none;
+            width: 60%;
+            font-size: 1.1rem;
+            outline: none;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1rem;
+            transition: all 0.2s;
+            margin: 5px;
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+        }
+
+        .btn-add { background: #00d2ff; color: #000; box-shadow: 0 0 10px #00d2ff; }
+        .btn-add:hover { transform: scale(1.05); background: #66e3ff; }
+
+        .btn-start { 
+            background: #ff0055; 
+            color: #fff; 
+            font-size: 1.5rem; 
+            padding: 15px 40px; 
+            margin-top: 20px;
+            box-shadow: 0 0 15px #ff0055;
+            animation: pulse 1.5s infinite;
+        }
+        .btn-start:hover { transform: scale(1.1); animation: none; }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 0, 85, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(255, 0, 85, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 0, 85, 0); }
+        }
+
+        #member-list {
+            list-style: none;
+            padding: 0;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .member-tag {
+            background: #fff;
+            color: #333;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn { from { transform: scale(0); } to { transform: scale(1); } }
+
+        /* キャンバスエリア */
+        #game-area {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            z-index: 5;
+        }
+
+        canvas {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 210, 255, 0.2);
+            margin-top: 20px;
+        }
+
+        #status-text {
+            margin-top: 10px;
+            font-size: 1.5rem;
+            color: #ffd700;
+            text-shadow: 0 0 10px #ffd700;
+            height: 30px;
+        }
+
+        /* 結果リストエリア */
+        #result-area {
+            display: none;
+        }
+
+        .result-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        .result-row {
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            font-size: 1.5rem;
+            opacity: 0;
+            transform: translateX(-20px);
+            animation: slideIn 0.5s forwards;
+        }
+
+        .result-row td {
+            padding: 15px;
+            text-align: left;
+        }
+
+        .rank-num {
+            color: #ffd700;
+            font-size: 2rem;
+            width: 60px;
+            text-align: center;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+            font-weight: bold;
+        }
+
+        @keyframes slideIn {
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .hidden { display: none !important; }
+
+        /* 紙吹雪用のスタイル */
+        .firework {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        @keyframes fall {
+            to { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>⚡ AMIDAKUJI ⚡</h1>
+
+    <div id="setup-area" class="container">
+        <p>発表者の名前を入力してエントリー！</p>
+        <div style="display: flex; justify-content: center; gap: 5px;">
+            <input type="text" id="name-input" placeholder="名前 (例: 佐藤)" onkeypress="handleEnter(event)">
+            <button class="btn-add" onclick="addMember()">追加</button>
+        </div>
+        <ul id="member-list"></ul>
+        <div id="start-btn-container" class="hidden">
+            <p style="font-size: 0.8rem; opacity: 0.8;">※スタートするとBGMが鳴ります</p>
+            <button class="btn-start" onclick="startGame()">START !!</button>
+        </div>
+    </div>
+
+    <div id="game-area">
+        <div id="status-text">抽選中...</div>
+        <canvas id="amida-canvas"></canvas>
+    </div>
+
+    <div id="result-area" class="container">
+        <h2 style="color:#00D2FF; text-shadow: 0 0 10px #00D2FF;">🎉 発表順決定 🎉</h2>
+        <table class="result-table" id="result-table-body">
+            </table>
+        <button class="btn-add" style="margin-top:30px; padding: 15px 40px;" onclick="location.reload()">もう一度やる</button>
+    </div>
+
+    <script>
+        // --- BGM管理クラス (Web Audio API) ---
+        class BGMPlayer {
+            constructor() {
+                this.ctx = null;
+                this.isPlaying = false;
+                this.tempo = 150; // BPM
+                this.noteIndex = 0;
+                this.nextNoteTime = 0;
+                this.scale = [
+                    523.25, 587.33, 659.25, 698.46, 783.99, 880.00, 987.77, 1046.50,
+                    523.25, 659.25, 783.99, 1046.50,
+                    783.99, 659.25, 587.33, 523.25
+                ];
+            }
+
+            init() {
+                window.AudioContext = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioContext();
+            }
+
+            playTone(freq, duration) {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square'; 
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.05, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            }
+
+            schedule() {
+                const secondsPerBeat = 60.0 / this.tempo;
+                while (this.nextNoteTime < this.ctx.currentTime + 0.1) {
+                    const freq = this.scale[this.noteIndex % this.scale.length];
+                    if (Math.random() > 0.2) this.playTone(freq, 0.1);
+                    this.nextNoteTime += secondsPerBeat / 2;
+                    this.noteIndex++;
+                    if(this.noteIndex % 16 === 0) this.scale.sort(() => Math.random() - 0.5);
+                }
+                if (this.isPlaying) {
+                    this.timerID = requestAnimationFrame(this.schedule.bind(this));
+                }
+            }
+
+            start() {
+                if (!this.ctx) this.init();
+                this.ctx.resume().then(() => {
+                    this.isPlaying = true;
+                    this.nextNoteTime = this.ctx.currentTime;
+                    this.schedule();
+                });
+            }
+
+            stop() {
+                this.isPlaying = false;
+                cancelAnimationFrame(this.timerID);
+            }
+            
+            playFanfare() {
+                this.stop();
+                setTimeout(() => this.playTone(523.25, 0.5), 0);
+                setTimeout(() => this.playTone(659.25, 0.5), 200);
+                setTimeout(() => this.playTone(783.99, 0.5), 400);
+                setTimeout(() => this.playTone(1046.50, 2.0), 600);
+            }
+        }
+        
+        const bgm = new BGMPlayer();
+
+        // --- あみだくじロジック ---
+        const members = [];
+        const canvas = document.getElementById('amida-canvas');
+        const ctx = canvas.getContext('2d');
+        const colors = ['#FF0055', '#00D2FF', '#CCFF00', '#BF00FF', '#FF9500', '#00FF9F', '#FF00DE'];
+
+        function handleEnter(e) {
+            if (e.key === 'Enter') addMember();
+        }
+
+        function addMember() {
+            const input = document.getElementById('name-input');
+            const name = input.value.trim();
+            if (!name) return;
+
+            members.push(name);
+            
+            const list = document.getElementById('member-list');
+            const tag = document.createElement('li');
+            tag.className = 'member-tag';
+            tag.innerHTML = `<span>${name}</span>`;
+            list.appendChild(tag);
+            
+            input.value = '';
+            input.focus();
+
+            if (members.length >= 2) {
+                document.getElementById('start-btn-container').classList.remove('hidden');
+            }
+        }
+
+        let ladderData = [];
+        let columnWidth;
+        let startY = 60;
+        let endY;
+        let finalResults = [];
+
+        function startGame() {
+            if (members.length < 2) return;
+            bgm.start();
+
+            document.getElementById('setup-area').classList.add('hidden');
+            document.getElementById('game-area').style.display = 'flex';
+
+            initCanvas();
+            generateLadder();
+            drawBaseLadder();
+            
+            setTimeout(animateAllPaths, 1000);
+        }
+
+        function initCanvas() {
+            const width = Math.min(window.innerWidth - 20, members.length * 100 + 100);
+            const height = window.innerHeight * 0.7;
+            canvas.width = width;
+            canvas.height = height;
+            endY = height - 60;
+            columnWidth = (width - 100) / (members.length - 1);
+            if (members.length === 1) columnWidth = width / 2;
+        }
+
+        function generateLadder() {
+            ladderData = [];
+            const numSegments = 12; 
+            const segmentHeight = (endY - startY) / numSegments;
+
+            for (let i = 0; i < numSegments; i++) {
+                let rowY = startY + segmentHeight * (i + 0.5);
+                for (let col = 0; col < members.length - 1; col++) {
+                    let hasLeftLine = (col > 0) && ladderData.some(l => l.y === rowY && l.col === col - 1);
+                    if (!hasLeftLine && Math.random() > 0.5) {
+                        ladderData.push({ col: col, y: rowY });
+                    }
+                }
+            }
+        }
+
+        function drawBaseLadder() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+            ctx.lineCap = 'round';
+            ctx.font = 'bold 18px "M PLUS Rounded 1c"';
+            ctx.textAlign = 'center';
+
+            for (let i = 0; i < members.length; i++) {
+                const x = 50 + i * columnWidth;
+                ctx.fillStyle = '#fff';
+                ctx.fillText(members[i], x, 30);
+                ctx.beginPath();
+                ctx.moveTo(x, startY);
+                ctx.lineTo(x, endY);
+                ctx.stroke();
+                ctx.fillStyle = '#555';
+                ctx.font = 'bold 24px "M PLUS Rounded 1c"';
+                ctx.fillText(`?`, x, endY + 40);
+            }
+
+            ladderData.forEach(line => {
+                const x1 = 50 + line.col * columnWidth;
+                const x2 = 50 + (line.col + 1) * columnWidth;
+                ctx.beginPath();
+                ctx.moveTo(x1, line.y);
+                ctx.lineTo(x2, line.y);
+                ctx.stroke();
+            });
+        }
+
+        async function animateAllPaths() {
+            const statusText = document.getElementById('status-text');
+            finalResults = [];
+
+            for (let i = 0; i < members.length; i++) {
+                statusText.innerText = `${members[i]} さんの運命を辿っています...`;
+                statusText.style.color = colors[i % colors.length];
+
+                const path = calculatePath(i);
+                await animateSinglePath(path, i);
+                
+                const order = path[path.length - 1].col + 1;
+                finalResults.push({ name: members[i], order: order });
+                
+                const endX = path[path.length - 1].x;
+                ctx.fillStyle = '#ffd700';
+                ctx.font = 'bold 24px "M PLUS Rounded 1c"';
+                ctx.clearRect(endX - 20, endY + 10, 40, 40); 
+                ctx.fillText(`${order}`, endX, endY + 40);
+            }
+
+            statusText.innerText = "すべての順番が決まりました！";
+            statusText.style.color = "#fff";
+            bgm.playFanfare();
+
+            // 2秒後に画面切り替え（短縮）
+            setTimeout(showResultList, 2000);
+        }
+
+        function calculatePath(startCol) {
+            let path = [];
+            let currentCol = startCol;
+            let currentX = 50 + currentCol * columnWidth;
+            let currentY = startY;
+
+            path.push({x: currentX, y: currentY});
+            const sortedLines = [...ladderData].sort((a, b) => a.y - b.y);
+
+            sortedLines.forEach(line => {
+                if (line.col === currentCol || line.col === currentCol - 1) {
+                    path.push({x: currentX, y: line.y});
+                    currentY = line.y;
+                    if (line.col === currentCol) currentCol++;
+                    else currentCol--;
+                    currentX = 50 + currentCol * columnWidth;
+                    path.push({x: currentX, y: currentY});
+                }
+            });
+            path.push({x: currentX, y: endY});
+            path[path.length - 1].col = currentCol;
+            return path;
+        }
+
+        function animateSinglePath(path, memberIndex) {
+            return new Promise(resolve => {
+                let pointIndex = 0;
+                const color = colors[memberIndex % colors.length];
+                
+                function step() {
+                    if (pointIndex >= path.length - 1) {
+                        drawGoalEffect(path[path.length - 1].x, path[path.length - 1].y, color);
+                        resolve();
+                        return;
+                    }
+
+                    const p1 = path[pointIndex];
+                    const p2 = path[pointIndex + 1];
+                    const isHorizontal = p1.y === p2.y;
+                    
+                    // スピード調整：横移動300、縦移動100（中間速度）
+                    const duration = isHorizontal ? 300 : 100; 
+                    const startTime = performance.now();
+
+                    function drawSegment(currentTime) {
+                        const elapsed = currentTime - startTime;
+                        const progress = Math.min(elapsed / duration, 1);
+                        const currentDrawX = p1.x + (p2.x - p1.x) * progress;
+                        const currentDrawY = p1.y + (p2.y - p1.y) * progress;
+
+                        ctx.beginPath();
+                        ctx.strokeStyle = color;
+                        ctx.lineWidth = 6;
+                        ctx.shadowBlur = 10;
+                        ctx.shadowColor = color;
+                        ctx.moveTo(p1.x, p1.y); 
+                        ctx.lineTo(currentDrawX, currentDrawY);
+                        ctx.stroke();
+                        ctx.shadowBlur = 0;
+
+                        if (progress < 1) {
+                            requestAnimationFrame(drawSegment);
+                        } else {
+                            pointIndex++;
+                            // カクッと感を少し残しつつ、待ち時間を減らす
+                            setTimeout(step, 20); 
+                        }
+                    }
+                    requestAnimationFrame(drawSegment);
+                }
+                step();
+            });
+        }
+
+        function drawGoalEffect(x, y, color) {
+            ctx.beginPath();
+            ctx.arc(x, y, 12, 0, Math.PI * 2);
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = color;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+
+        function showResultList() {
+            document.getElementById('game-area').style.display = 'none';
+            document.getElementById('result-area').style.display = 'block';
+
+            // 結果リスト作成（アイコンなし）
+            finalResults.sort((a, b) => a.order - b.order);
+            const tableBody = document.getElementById('result-table-body');
+            tableBody.innerHTML = '';
+
+            finalResults.forEach((res, index) => {
+                const tr = document.createElement('tr');
+                tr.className = 'result-row';
+                tr.style.animationDelay = `${index * 0.1}s`; 
+                tr.innerHTML = `
+                    <td class="rank-num">${res.order}</td>
+                    <td>${res.name}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            // ここで紙吹雪発射！
+            createConfetti();
+        }
+
+        // 紙吹雪エフェクト生成関数
+        function createConfetti() {
+            for(let i=0; i<150; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'firework';
+                // 画面全体に散らす
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.top = '-10px';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                // 落ちる速度と回転をランダムに
+                confetti.style.animation = `fall ${Math.random() * 3 + 2}s linear forwards`;
+                document.body.appendChild(confetti);
+            }
+        }
+    </script>
+</body>
+</html>
